@@ -121,6 +121,7 @@ public class UpgradeMenu : MonoBehaviour
     {
         int lvl = level[stat];
         flashOk = lvl < MaxLevel && taxi.Spend(Prices[lvl]);
+        Sfx.Play(flashOk ? "upgrade_buy" : "upgrade_deny", 0.9f);
         if (flashOk)
         {
             level[stat] = lvl + 1;
@@ -134,6 +135,7 @@ public class UpgradeMenu : MonoBehaviour
 
     void SetOpen(bool open)
     {
+        if (open != Open) Sfx.Play(open ? "ui_open" : "ui_close", 0.8f);
         Open = open;
         GameMenu.ApplyTimeScale();   // stays paused if it was opened from the pause menu
     }
@@ -185,7 +187,7 @@ public class UpgradeMenu : MonoBehaviour
             }
             if (damage != null && damage.CurrentRepairCost > 0 && repair.Contains(p))
             {
-                damage.TryRepair(allowFreeIfBroke: damage.Wrecked);
+                if (!damage.TryRepair(allowFreeIfBroke: damage.Wrecked)) Sfx.Play("upgrade_deny", 0.9f);
                 return;
             }
             for (int i = 0; i < rows.Length; i++)
@@ -209,6 +211,7 @@ public class UpgradeMenu : MonoBehaviour
             if (pad.dpad.down.wasPressedThisFrame) move++;
             if (pad.buttonSouth.wasPressedThisFrame) Buy(selected);
         }
+        if (move != 0) Sfx.Play("ui_move", 0.7f);
         selected = (selected + move + rows.Length) % rows.Length;
     }
 

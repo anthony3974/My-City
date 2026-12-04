@@ -71,7 +71,7 @@ public class Traffic : MonoBehaviour
         public float s, length;
 
         public bool placed, crashed, braking, blocked, brakeLightsOn;
-        public float crashTime, stuck;
+        public float crashTime, stuck, nextHonk;
 
         public Vector3 Point()
         {
@@ -88,6 +88,7 @@ public class Traffic : MonoBehaviour
     }
 
     readonly List<Car> cars = new();
+    float nextAnyHonk;   // one honk at a time across the city
     readonly List<Object> owned = new();
     CityStreamer city;
     Transform player;
@@ -145,6 +146,21 @@ public class Traffic : MonoBehaviour
             c.p0 += delta; c.p1 += delta; c.p2 += delta;
             c.rb.position += delta;
             c.rb.transform.position += delta;
+        }
+    }
+
+    public struct NearbyCar { public int id; public Vector3 position; public float speed; }
+
+    /// <summary>Cars within radius metres of a point that are still driving (for the sound of passing traffic). The id stays with a car.</summary>
+    public void GetNearby(Vector3 from, float radius, List<NearbyCar> into)
+    {
+        float r2 = radius * radius;
+        for (int i = 0; i < cars.Count; i++)
+        {
+            var c = cars[i];
+            if (!c.placed || c.crashed) continue;
+            if ((c.rb.position - from).sqrMagnitude > r2) continue;
+            into.Add(new NearbyCar { id = i, position = c.rb.position, speed = c.speed });
         }
     }
 
@@ -395,6 +411,7 @@ public class Traffic : MonoBehaviour
     {
         c.crashed = true;
         c.crashTime = Time.time;
+        Sfx.PlayAt("crash_medium", c.rb.position, 0.8f, 0.1f);
         c.braking = false;
         c.rb.constraints = RigidbodyConstraints.None;
         c.rb.useGravity = true;
@@ -422,6 +439,14 @@ public class Traffic : MonoBehaviour
                 || (c.crashed && (d > 70f || Time.time - c.crashTime > 30f) && !Visible(c.rb.position))
                 || (c.stuck > 10f && !Visible(c.rb.position));
             if (reuse) Respawn(c, initial: false);
+
+            // A driver who has been stuck behind something for a while leans on the horn.
+            if (c.stuck > 3f && !c.crashed && d < 90f && Time.time > c.nextHonk && Time.time > nextAnyHonk)
+            {
+                Sfx.PlayAt("horn_traffic", c.rb.position, 0.85f, 0.04f, 120f);
+                c.nextHonk = Time.time + Random.Range(7f, 16f);
+                nextAnyHonk = Time.time + Random.Range(2f, 4f);
+            }
 
             bool brakeLights = c.braking && !c.crashed;
             if (brakeLights != c.brakeLightsOn)

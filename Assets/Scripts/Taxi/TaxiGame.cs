@@ -150,6 +150,7 @@ public class TaxiGame : MonoBehaviour
             if (stopped && people.TryPickUp(car.position, pickupRadius))
             {
                 passenger = true;
+                Sfx.Play("fare_pickup", 0.9f);
                 pickupTime = Time.time;
                 PickDropOff();
                 people.SetShowFareLights(false);
@@ -159,6 +160,7 @@ public class TaxiGame : MonoBehaviour
         else if (stopped && FlatDistance(car.position, DropPoint()) < dropRadius)
         {
             passenger = false;
+            Sfx.Play("fare_dropoff", 0.95f);
             people.SetShowFareLights(true);
             if (look != null) look.SetFree(true);
             // The passenger gets out on the sidewalk next to the drop-off and walks away.

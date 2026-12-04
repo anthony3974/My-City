@@ -74,7 +74,21 @@ The city isn't saved in the scene. It's generated in the game, in square tiles o
 - `HudDraw.cs`: the soft circles, bars, needle, arrow and hover-safe text helper, made in code.
 
 ### Menus
-`Assets/Scripts/GameMenu.cs` creates itself at startup. The game opens on a title screen (PLAY/CONTINUE, SETTINGS, QUIT) while the city and traffic run behind it and the camera circles the taxi; the car takes no input until PLAY. The pause menu stops time and offers resume, upgrades, stats, flip car, settings, main menu and quit (PC only). Settings (saved in `PlayerPrefs`): render quality (scales the URP render scale, restored when Play mode ends), frame rate cap, invert camera Y, touch button size, and reset progress. Other scripts check `GameMenu.BlocksInput`, `GameMenu.HideHud` and `GameMenu.Frozen`; `GameMenu.ApplyTimeScale()` is the one place that sets `Time.timeScale` back.
+`Assets/Scripts/GameMenu.cs` creates itself at startup. The game opens on a title screen (PLAY/CONTINUE, SETTINGS, QUIT) while the city and traffic run behind it and the camera circles the taxi; the car takes no input until PLAY. The pause menu stops time and offers resume, upgrades, stats, flip car, settings, main menu and quit (PC only). Settings (saved in `PlayerPrefs`): render quality (scales the URP render scale, restored when Play mode ends), frame rate cap, invert camera Y, sound volume, touch button size, and reset progress. Other scripts check `GameMenu.BlocksInput`, `GameMenu.HideHud` and `GameMenu.Frozen`; `GameMenu.ApplyTimeScale()` is the one place that sets `Time.timeScale` back.
+
+### Sound
+There is no music, only the city and the car. Every sound is made by code, with no recordings, no AI and nothing downloaded.
+
+- **Files, from `Audio/make_sounds.py`.** Run `python3 Audio/make_sounds.py` (needs only numpy) to write about 43 WAV files to `Assets/Resources/Audio/`. Everything is seeded, so the same script gives the same files; to change a sound, edit its function and run it again (`python3 Audio/make_sounds.py crash_heavy_1` redoes one). `Assets/Editor/AudioImportSettings.cs` makes Unity compress them to Vorbis on import (the three `amb_` beds stay stereo and compressed in memory, everything else is mono).
+  - Ambience beds (16 s seamless loops): `amb_street`, `amb_downtown` (denser traffic, ventilation hum, crowd murmur, wind between towers), `amb_park` (birds, leaves, far traffic).
+  - Distant one-shots: sirens (wail and yelp), horns, a jackhammer, bird calls.
+  - Car and crashes: three weights of crash (light, medium, heavy: a thump, crunching metal, glass), a scrape loop, a fire loop for a wreck, landing thuds, the engine starting and dying, the horn and other drivers' horns.
+  - Fares and menus: door and meter, cash register, shop buy and deny, the repair, and the menu ticks.
+- **Run-time sounds, `Assets/Scripts/Audio/CarAudio.cs`.** These follow the car every frame, so they are made while playing: the engine (a wavetable played at the firing rate, five gears, rough and missing when the car is damaged), road noise, wind and tyre squeal (filtered noise). The engine's note is carried by harmonics above 110 Hz because a phone speaker can't play deep bass.
+- **`Sfx.cs`** plays a file by name (`Sfx.Play("ui_click")`, `Sfx.PlayAt("crash_heavy", point)`). A name with numbered variants (`crash_light_1`, `_2` ...) plays one at random. A missing file is silent.
+- **`CityAudio.cs`** (creates itself) cross-fades the three beds by where you are (the same downtown and park maps as the generator and minimap), schedules the distant one-shots, and gives the six nearest traffic cars a looping engine hum with Doppler. It also hushes the world while a menu has the game stopped.
+- Other drivers honk when they have been stuck behind something for a few seconds, and a traffic car that is knocked off its lane crashes audibly.
+- **Settings → SOUND VOLUME** (OFF, LOW, MEDIUM, HIGH) is the master volume, saved in `PlayerPrefs`.
 
 ### Touch controls
 `Assets/Scripts/TouchControls.cs` creates itself on touchscreen devices, so nothing needs to be in the scene. It draws its buttons with OnGUI.
@@ -86,6 +100,7 @@ The city isn't saved in the scene. It's generated in the game, in square tiles o
 | Gas / brake / reverse | W / S, ↑ ↓ | RT / LT | GAS / BRAKE |
 | Steer | A / D, ← → | Left stick | LEFT / RIGHT |
 | Handbrake (drift) | Space | A | DRIFT |
+| Horn (hold) | H | X | none |
 | Flip upright / repair when wrecked | R | Y (or A when wrecked) | RESET (or REPAIR button) |
 | Orbit camera | Hold right mouse + drag | Right stick | Drag on an empty part of the screen |
 | Zoom | Scroll | Bumpers | none |
@@ -135,7 +150,12 @@ The APK is signed with Unity's debug key on this machine. Future updates need to
 - **Meshes made at runtime must be destroyed by hand.** Destroying a GameObject doesn't free its Mesh. CityStreamer keeps a list for each tile and destroys them when it unloads the tile.
 - **Performance (Galaxy S23 Ultra, old pre-built city):** about 9 copies of the old 2,300-object map ran at 120 fps, 16 at 60 fps and 49 at 30 fps. The processor ran out before the GPU. The new city is about 70 objects per tile.
 
+- **Audio on phones: no deep bass.** A phone speaker over-swings and crackles when asked for sounds below about 110 Hz. The engine and road noise are high-passed there, and the generator's sounds keep their weight above it. Check any new sound on a phone speaker, not only on headphones.
+- **Don't allocate in the audio path.** `OnAudioFilterRead` runs on the audio thread: no `new`, no lambdas, no Unity object calls there (`Mathf` maths is fine). `CityAudio` sorts nearby traffic by hand for the same reason as the tile pool above: garbage means hitches.
+
 ## Ideas for later
+
+- A horn button for touch controls (the horn is H on keyboard and X on a gamepad)
 
 - Night mode with lit windows (a glow map on the facades)
 - Streetlights

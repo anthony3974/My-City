@@ -32,7 +32,8 @@ public class CrashFeedback : MonoBehaviour
     CarDamage damage;
     ThirdPersonCamera cam;
     ParticleSystem sparks;
-    float scrapeCarry;
+    AudioSource scrapeSound;
+    float scrapeCarry, scrapeLevel, scrapeLastTime = -10f;
     Coroutine slowMo;
 
     void Awake()
@@ -40,6 +41,24 @@ public class CrashFeedback : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         damage = GetComponent<CarDamage>();
         sparks = CreateSparks();
+
+        scrapeSound = gameObject.AddComponent<AudioSource>();
+        scrapeSound.clip = Sfx.Clip("scrape_loop");
+        scrapeSound.loop = true;
+        scrapeSound.playOnAwake = false;
+        scrapeSound.spatialBlend = 0f;
+        scrapeSound.volume = 0f;
+    }
+
+    void Update()
+    {
+        // The scrape sound follows how fast you slide along the wall, and stops soon after you leave it.
+        if (scrapeSound == null) return;
+        float target = Time.time - scrapeLastTime < 0.12f && !GameMenu.Frozen ? scrapeLevel : 0f;
+        scrapeSound.volume = Mathf.MoveTowards(scrapeSound.volume, target * 0.7f, 5f * Time.unscaledDeltaTime);
+        scrapeSound.pitch = 0.85f + 0.5f * target;
+        if (scrapeSound.volume > 0.001f && !scrapeSound.isPlaying && scrapeSound.clip != null) scrapeSound.Play();
+        else if (scrapeSound.volume <= 0.001f && scrapeSound.isPlaying) scrapeSound.Stop();
     }
 
     void Start()
@@ -68,8 +87,15 @@ public class CrashFeedback : MonoBehaviour
         if (!SideContact(c, out Vector3 point, out Vector3 normal)) return;
 
         float impact = c.impulse.magnitude / rb.mass;
-        if (impact < minImpact) return;
+        // Soft bumps make a quiet knock but do nothing else.
+        if (impact < minImpact)
+        {
+            if (impact > 1.2f) Sfx.PlayAt("crash_light", point, 0.45f * Mathf.InverseLerp(1.2f, minImpact, impact), 0.1f);
+            return;
+        }
         float strength = Mathf.InverseLerp(minImpact, fullImpact, impact);
+        Sfx.PlayAt(strength < 0.3f ? "crash_light" : strength < 0.7f ? "crash_medium" : "crash_heavy",
+            point, Mathf.Lerp(0.6f, 1f, strength), 0.05f);
 
         EmitSparks(point, normal, Mathf.Max(4, Mathf.RoundToInt(maxSparksPerHit * strength)), 2f + 8f * strength);
         if (cam) cam.Shake(maxShake * Mathf.Lerp(0.2f, 1f, strength));
@@ -94,6 +120,8 @@ public class CrashFeedback : MonoBehaviour
         if (count > 0) EmitSparks(point, normal, count, 3f, -slide * 0.4f);
 
         if (cam) cam.Shake(scrapeShake * Mathf.Clamp01(speed / fullImpact));
+        scrapeLevel = Mathf.Clamp01(speed / fullImpact + 0.15f);
+        scrapeLastTime = Time.time;
         if (damage) damage.TakeScrape(speed, Time.fixedDeltaTime, point);
     }
 

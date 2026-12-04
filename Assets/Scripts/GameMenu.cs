@@ -25,6 +25,9 @@ public class GameMenu : MonoBehaviour
 
     /// <summary>True once PLAY has been pressed (false on the title screen).</summary>
     public static bool InGame => inGame;
+
+    /// <summary>True on the title screen (the city runs behind it but nobody is driving).</summary>
+    public static bool OnTitle => page == Page.Title;
     /// <summary>Driving input, HUD buttons and the camera should ignore the player.</summary>
     public static bool BlocksInput => !inGame || page != Page.None || UpgradeMenu.Open;
     /// <summary>The HUD should not be drawn (title screen or a menu covers it).</summary>
@@ -127,6 +130,11 @@ public class GameMenu : MonoBehaviour
 
     void Go(Page p)
     {
+        if (page != p)
+        {
+            if (p == Page.Pause) Sfx.Play("ui_open", 0.8f);
+            else if (p == Page.None && page == Page.Pause) Sfx.Play("ui_close", 0.8f);
+        }
         page = p;
         selected = 0;
         ApplyTimeScale();
@@ -169,6 +177,7 @@ public class GameMenu : MonoBehaviour
 
     void Back()
     {
+        if (page == Page.Settings || page == Page.ConfirmReset) Sfx.Play("ui_back", 0.8f);
         switch (page)
         {
             case Page.Pause: Go(Page.None); break;
@@ -209,6 +218,7 @@ public class GameMenu : MonoBehaviour
                 Add($"RENDER QUALITY:  {QualityNames[quality]}", () => { quality = (quality + 1) % QualityNames.Length; SaveSettings(); });
                 Add($"FRAME RATE:  {FpsNames[fps]}", () => { fps = (fps + 1) % FpsNames.Length; SaveSettings(); });
                 Add($"INVERT CAMERA Y:  {(invertY ? "ON" : "OFF")}", () => { invertY = !invertY; SaveSettings(); });
+                Add($"SOUND VOLUME:  {Sfx.LevelNames[Sfx.Level]}", () => Sfx.Level = (Sfx.Level + 1) % Sfx.LevelNames.Length);
                 if (TouchControls.Active)
                     Add($"TOUCH BUTTONS:  {TouchNames[touchSize]}", () => { touchSize = (touchSize + 1) % TouchNames.Length; SaveSettings(); });
                 Add("RESET PROGRESS", () => Go(Page.ConfirmReset), danger: true);
@@ -300,7 +310,11 @@ public class GameMenu : MonoBehaviour
             {
                 Vector2 g = new(mp.x, Screen.height - mp.y);
                 for (int i = 0; i < items.Count; i++)
-                    if (items[i].rect.Contains(g)) selected = i;
+                    if (items[i].rect.Contains(g) && selected != i)
+                    {
+                        selected = i;
+                        Sfx.Play("ui_move", 0.7f);
+                    }
             }
             lastMouse = mp;
         }
@@ -308,7 +322,7 @@ public class GameMenu : MonoBehaviour
         if (tapped)
         {
             for (int i = 0; i < items.Count; i++)
-                if (items[i].rect.Contains(p)) { selected = i; items[i].act(); return; }
+                if (items[i].rect.Contains(p)) { selected = i; Sfx.Play("ui_click", 0.9f); items[i].act(); return; }
             return;
         }
 
@@ -328,8 +342,13 @@ public class GameMenu : MonoBehaviour
             if (page == Page.Title && pad.startButton.wasPressedThisFrame) activate = true;
         }
         if (items.Count == 0) return;
+        if (move != 0 && items.Count > 1) Sfx.Play("ui_move", 0.7f);
         selected = (selected + move + items.Count) % items.Count;
-        if (activate) items[selected].act();
+        if (activate)
+        {
+            Sfx.Play("ui_click", 0.9f);
+            items[selected].act();
+        }
     }
 
     // ------------------------------------------------------------------ Drawing

@@ -82,6 +82,10 @@ public class CarController : MonoBehaviour
     public float LateralSpeed => rb ? Vector3.Dot(rb.linearVelocity, transform.right) : 0f;
     public float DriftAngle { get; private set; }
     public bool IsDrifting { get; private set; }
+    /// <summary>How many wheels touch the ground this physics step (for the sound of landing).</summary>
+    public int GroundedWheels { get; private set; }
+    public float ThrottleInput => throttleInput;
+    public bool HandbrakeHeld => handbrake;
 
     void Awake()
     {
@@ -95,6 +99,8 @@ public class CarController : MonoBehaviour
         // Cars spawned before crash feedback / damage existed don't have them yet.
         if (!GetComponent<CrashFeedback>())
             gameObject.AddComponent<CrashFeedback>();
+        if (!GetComponent<CarAudio>())
+            gameObject.AddComponent<CarAudio>();
         damage = GetComponent<CarDamage>();
         if (!damage)
             damage = gameObject.AddComponent<CarDamage>();
@@ -293,6 +299,7 @@ public class CarController : MonoBehaviour
             rb.linearVelocity = new Vector3(0f, v.y, 0f);
         }
 
+        GroundedWheels = groundedCount;
         IsDrifting = groundedCount >= 2 && flatSpeed > 6.5f && DriftAngle > 12f && speed > 3f;
 
         if (groundedCount > 0)

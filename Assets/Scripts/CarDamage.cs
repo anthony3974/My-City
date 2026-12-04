@@ -128,6 +128,7 @@ public class CarDamage : MonoBehaviour
         }
 
         bool wasWrecked = Wrecked;
+        Sfx.Play("repair", 0.9f);
         Health = maxHealth;
         frontDmg = rearDmg = leftDmg = rightDmg = 0f;
         if (look != null) look.ResetDamageVisuals();
