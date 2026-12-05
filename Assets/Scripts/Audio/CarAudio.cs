@@ -124,7 +124,7 @@ public class CarAudio : MonoBehaviour
         engineLevel = Mathf.MoveTowards(engineLevel, engTarget, (engTarget > engineLevel ? 1.2f : 3f) * dt);
         synth.engineFreq = Mathf.Lerp(26f, 108f, rpm);
         synth.engineLoad = Mathf.Lerp(0.15f, 1f, throttle);
-        synth.engineGain = engineLevel * CityAudio.WorldGain * (0.32f + 0.3f * rpm + 0.2f * throttle);
+        synth.engineGain = engineLevel * CityAudio.WorldGain * (0.45f + 0.4f * rpm + 0.27f * throttle);
         synth.roughness = roughness;
 
         // ---- Road, wind, tyres.
@@ -132,7 +132,7 @@ public class CarAudio : MonoBehaviour
         float roadTarget = onGround ? Mathf.Clamp01(speed / 24f) : 0f;
         synth.roadGain = roadTarget * 0.32f * CityAudio.WorldGain * (frozen ? 0f : 1f);
         synth.roadCut = 260f + speed * 28f;
-        synth.windGain = Mathf.Pow(Mathf.Clamp01(speed / top), 2.2f) * 0.55f * CityAudio.WorldGain;
+        synth.windGain = Mathf.Pow(Mathf.Clamp01(speed / top), 2.2f) * 0.15f * CityAudio.WorldGain;
         synth.windCut = 500f + speed * 70f;
 
         float lateral = Mathf.Abs(car.LateralSpeed);
