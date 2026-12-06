@@ -86,6 +86,8 @@ public class CarController : MonoBehaviour
     public int GroundedWheels { get; private set; }
     public float ThrottleInput => throttleInput;
     public bool HandbrakeHeld => handbrake;
+    /// <summary>True while the brake lights should glow: braking against motion, or handbrake held.</summary>
+    public bool BrakeLit { get; private set; }
 
     void Awake()
     {
@@ -202,6 +204,7 @@ public class CarController : MonoBehaviour
         currentSteer = Mathf.MoveTowards(currentSteer, targetSteer, steerRate * rateScale * dt);
 
         float massPerWheel = rb.mass / wheels.Length;
+        BrakeLit = !wrecked && (handbrake || (throttleInput > 0.05f && speed < -0.5f) || (throttleInput < -0.05f && speed > 0.5f));
         bool braking = !wrecked && ((throttleInput > 0.05f && speed < -0.5f) || (throttleInput < -0.05f && speed > 0.5f));
         // Straight-line handbrake slows the car decisively; steering/drifting with handbrake keeps momentum alive.
         bool straightHandbrake = !wrecked && handbrake && Mathf.Abs(steerInput) < 0.12f && DriftAngle < 10f;

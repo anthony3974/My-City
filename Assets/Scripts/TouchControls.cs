@@ -59,11 +59,13 @@ public class TouchControls : MonoBehaviour
         float m = u * 0.25f;
         var safe = Screen.safeArea;
         float bottom = Screen.height - safe.yMin - m - u;   // GUI coordinates: y down, safe area: y up
-        left = new Rect(safe.xMin + m, bottom, u, u);
-        right = new Rect(left.xMax + m * 0.6f, bottom, u, u);
+        float bw = u * 1.5f;   // steer buttons are wider than tall
+        left = new Rect(safe.xMin + m, bottom, bw, u);
+        right = new Rect(left.xMax + m * 0.6f, bottom, bw, u);
         gas = new Rect(safe.xMax - m - u, bottom - u * 0.3f, u, u * 1.3f);
         brake = new Rect(gas.xMin - m * 0.6f - u, bottom, u, u);
-        handbrakeRect = new Rect(brake.xMin, gas.yMin - m * 0.6f - u * 0.6f, gas.xMax - brake.xMin, u * 0.6f);
+        float hbH = u * 1.0f;   // taller drift button
+        handbrakeRect = new Rect(brake.xMin, gas.yMin - m * 0.6f - hbH, gas.xMax - brake.xMin, hbH);
         reset = new Rect(safe.xMax - m - u * 1.2f, Screen.height - safe.yMax + m, u * 1.2f, u * 0.5f);
         ResetRect = reset;
     }

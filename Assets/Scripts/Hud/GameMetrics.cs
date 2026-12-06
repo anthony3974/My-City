@@ -194,7 +194,7 @@ public class GameMetrics : MonoBehaviour
 
     void UpdateDrift(float dt)
     {
-        if (controller.IsDrifting && (damage == null || !damage.Wrecked))
+        if (controller.IsDrifting && controller.HandbrakeHeld && (damage == null || !damage.Wrecked))
         {
             driftGrace = 0.45f;
             driftBroken = false;

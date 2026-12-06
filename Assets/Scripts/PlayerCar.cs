@@ -32,6 +32,10 @@ public class PlayerCar : MonoBehaviour
     PartRest frontBumper, rearBumper, frontNose, rearTail, cabin, lightBar;
     Renderer[] headlights = new Renderer[2];
     Renderer[] taillights = new Renderer[2];
+    Material brakeMat;
+    readonly bool[] taillightBroken = new bool[2];
+    CarController controller;
+    bool brakeShown;
 
     public static PlayerCar Create(Material lit)
     {
@@ -98,8 +102,28 @@ public class PlayerCar : MonoBehaviour
         // Knock out headlights / taillights as front and rear take hits.
         if (headlights[0] != null) headlights[0].sharedMaterial = (f > 0.35f && left >= right * 0.6f) || f > 0.7f ? trimMat : headlightMat;
         if (headlights[1] != null) headlights[1].sharedMaterial = (f > 0.35f && right >= left * 0.6f) || f > 0.7f ? trimMat : headlightMat;
-        if (taillights[0] != null) taillights[0].sharedMaterial = (r > 0.35f && left >= right * 0.6f) || r > 0.7f ? trimMat : taillightMat;
-        if (taillights[1] != null) taillights[1].sharedMaterial = (r > 0.35f && right >= left * 0.6f) || r > 0.7f ? trimMat : taillightMat;
+        taillightBroken[0] = (r > 0.35f && left >= right * 0.6f) || r > 0.7f;
+        taillightBroken[1] = (r > 0.35f && right >= left * 0.6f) || r > 0.7f;
+        RefreshTaillights();
+    }
+
+    void Update()
+    {
+        if (controller == null) controller = GetComponent<CarController>();
+        bool on = controller != null && controller.BrakeLit;
+        if (on == brakeShown) return;
+        brakeShown = on;
+        RefreshTaillights();
+    }
+
+    void RefreshTaillights()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (taillights[i] == null) continue;
+            taillights[i].sharedMaterial = taillightBroken[i] ? trimMat : brakeShown ? brakeMat : taillightMat;
+            taillights[i].transform.localScale = new Vector3(0.35f, brakeShown ? 0.17f : 0.12f, 0.04f);
+        }
     }
 
     public void ResetDamageVisuals() => ApplyDamageVisuals(1f, 0f, 0f, 0f, 0f);
@@ -120,7 +144,8 @@ public class PlayerCar : MonoBehaviour
         var tire = M(new Color(0.05f, 0.05f, 0.05f), 0.1f, "Car Tire");
         var rim = M(new Color(0.7f, 0.7f, 0.72f), 0.8f, "Car Rim");
         headlightMat = M(new Color(1f, 0.95f, 0.75f), 0.9f, "Car Headlight");
-        taillightMat = M(new Color(0.9f, 0.05f, 0.05f), 0.9f, "Car Taillight");
+        taillightMat = M(new Color(0.45f, 0.02f, 0.02f), 0.9f, "Car Taillight");
+        brakeMat = M(new Color(1f, 0.08f, 0.05f), 0.9f, "Car Brake Light");
 
         var body = new GameObject("Body").transform;
         body.SetParent(transform, false);
