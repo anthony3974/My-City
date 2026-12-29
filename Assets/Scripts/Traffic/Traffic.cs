@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// AI traffic and live traffic light lenses. Cars (sedans, SUVs and detailed vans) drive in the right-hand
+/// AI traffic and live traffic light lenses. Cars (sedans, SUVs and vans, modelled in VehicleModels) drive in the right-hand
 /// lanes of the road grid and pick a random way at each intersection. They obey the visible traffic lights
 /// (each intersection lets north-south and east-west go in turn, with yellow and all-red clearance), keep
 /// their distance to the car in front (the player too) and wait for oncoming cars before turning left.
@@ -693,9 +693,9 @@ public class Traffic : MonoBehaviour
         var accents = new Material[Accents.Length];
         for (int i = 0; i < accents.Length; i++) accents[i] = Tint(lit, Accents[i], 0.55f, $"Traffic Accent {i}");
 
-        var sedan = SedanMesh();
-        var suv = SuvMesh();
-        var van = VanMesh();
+        var sedan = VehicleModels.Sedan();
+        var suv = VehicleModels.Suv();
+        var van = VehicleModels.Van();
         owned.Add(sedan);
         owned.Add(suv);
         owned.Add(van);
@@ -742,201 +742,5 @@ public class Traffic : MonoBehaviour
         var m = Shapes.Tinted(source, c, smoothness, name);
         owned.Add(m);
         return m;
-    }
-
-    static Mesh SedanMesh()
-    {
-        var b = new CarMeshBuilder();
-        b.Box(0, new Vector3(0f, 0.7f, 0f), new Vector3(1.9f, 0.55f, 4.2f));           // body
-        b.Box(0, new Vector3(0f, 0.99f, 1.25f), new Vector3(1.3f, 0.05f, 1.25f));      // raised hood crease
-        b.Box(0, new Vector3(0f, 1.51f, -0.22f), new Vector3(1.72f, 0.08f, 1.84f));    // roof
-        b.Box(1, new Vector3(0f, 1.225f, -0.2f), new Vector3(1.64f, 0.5f, 2.0f));      // cabin glass
-        b.Box(2, new Vector3(0f, 0.5f, 2.12f), new Vector3(1.95f, 0.24f, 0.15f));      // front bumper
-        b.Box(2, new Vector3(0f, 0.5f, -2.12f), new Vector3(1.95f, 0.24f, 0.15f));     // rear bumper
-        b.Box(2, new Vector3(0f, 0.78f, 2.115f), new Vector3(0.76f, 0.18f, 0.04f));    // front grille
-        b.Box(5, new Vector3(0f, 0.78f, 2.135f), new Vector3(0.72f, 0.03f, 0.02f));    // grille trim bar
-        b.Box(5, new Vector3(0f, 0.66f, -2.115f), new Vector3(0.42f, 0.12f, 0.03f));   // rear plate recess
-        for (int sx = -1; sx <= 1; sx += 2)
-        {
-            // Cabin pillars and side mirrors.
-            b.Box(0, new Vector3(0.83f * sx, 1.23f, -0.22f), new Vector3(0.06f, 0.49f, 0.14f));    // B-pillar
-            b.Box(0, new Vector3(0.83f * sx, 1.23f, -1.04f), new Vector3(0.06f, 0.49f, 0.28f));    // C-pillar
-            b.Box(2, new Vector3(0.99f * sx, 1.06f, 0.62f), new Vector3(0.16f, 0.1f, 0.12f));      // wing mirror
-            // Lower side rocker trim & wheel arch brows.
-            b.Box(2, new Vector3(0.955f * sx, 0.48f, 0f), new Vector3(0.03f, 0.09f, 1.85f));
-            b.Box(3, new Vector3(0.64f * sx, 0.8f, 2.115f), new Vector3(0.38f, 0.15f, 0.04f));
-            b.Box(4, new Vector3(0.65f * sx, 0.8f, -2.115f), new Vector3(0.36f, 0.13f, 0.04f));
-            for (int sz = -1; sz <= 1; sz += 2)
-            {
-                b.Box(2, new Vector3(0.955f * sx, 0.72f, 1.35f * sz), new Vector3(0.05f, 0.06f, 0.82f));
-                b.Wheel(2, 5, new Vector3(0.86f * sx, 0.35f, 1.35f * sz), 0.35f, 0.26f);
-            }
-        }
-        return b.Build("Traffic Sedan");
-    }
-
-    static Mesh SuvMesh()
-    {
-        var b = new CarMeshBuilder();
-        b.Box(0, new Vector3(0f, 0.78f, 0f), new Vector3(1.94f, 0.62f, 4.42f));         // lower body
-        b.Box(0, new Vector3(0f, 1.72f, -0.35f), new Vector3(1.82f, 0.09f, 2.55f));     // long roof
-        b.Box(1, new Vector3(0f, 1.38f, -0.35f), new Vector3(1.74f, 0.62f, 2.66f));     // cabin glass
-        b.Box(2, new Vector3(0f, 0.52f, 2.23f), new Vector3(1.98f, 0.28f, 0.16f));      // front bumper
-        b.Box(2, new Vector3(0f, 0.52f, -2.23f), new Vector3(1.98f, 0.28f, 0.16f));     // rear bumper
-        b.Box(2, new Vector3(0f, 0.88f, 2.225f), new Vector3(0.9f, 0.26f, 0.05f));      // SUV front grille
-        b.Box(5, new Vector3(0f, 0.84f, 2.25f), new Vector3(0.84f, 0.04f, 0.02f));
-        b.Box(5, new Vector3(0f, 0.94f, 2.25f), new Vector3(0.84f, 0.04f, 0.02f));
-        b.Box(5, new Vector3(0f, 0.76f, -2.225f), new Vector3(0.46f, 0.14f, 0.03f));    // tailgate plate
-        for (int sx = -1; sx <= 1; sx += 2)
-        {
-            // Roof rails.
-            b.Box(2, new Vector3(0.76f * sx, 1.81f, -0.4f), new Vector3(0.06f, 0.07f, 2.2f));
-            // Window pillars and mirrors.
-            b.Box(0, new Vector3(0.88f * sx, 1.38f, 0.05f), new Vector3(0.06f, 0.6f, 0.14f));
-            b.Box(0, new Vector3(0.88f * sx, 1.38f, -0.82f), new Vector3(0.06f, 0.6f, 0.14f));
-            b.Box(0, new Vector3(0.88f * sx, 1.38f, -1.58f), new Vector3(0.08f, 0.6f, 0.24f));
-            b.Box(2, new Vector3(1.03f * sx, 1.16f, 0.85f), new Vector3(0.18f, 0.12f, 0.12f));
-            // Protective lower side cladding + accent stripe.
-            b.Box(2, new Vector3(0.98f * sx, 0.54f, 0f), new Vector3(0.04f, 0.16f, 1.9f));
-            b.Box(5, new Vector3(0.985f * sx, 0.78f, 0f), new Vector3(0.02f, 0.06f, 1.88f));
-            b.Box(3, new Vector3(0.68f * sx, 0.9f, 2.225f), new Vector3(0.36f, 0.18f, 0.04f));
-            b.Box(4, new Vector3(0.72f * sx, 0.96f, -2.225f), new Vector3(0.28f, 0.26f, 0.04f));
-            for (int sz = -1; sz <= 1; sz += 2)
-            {
-                b.Box(2, new Vector3(0.985f * sx, 0.78f, 1.44f * sz), new Vector3(0.06f, 0.08f, 0.88f));
-                b.Wheel(2, 5, new Vector3(0.88f * sx, 0.39f, 1.44f * sz), 0.39f, 0.28f);
-            }
-        }
-        return b.Build("Traffic SUV");
-    }
-
-    static Mesh VanMesh()
-    {
-        var b = new CarMeshBuilder();
-        // Stepped van body: lower body, slightly recessed upper cargo box, and distinct front cab nose.
-        b.Box(0, new Vector3(0f, 0.76f, -0.05f), new Vector3(2.0f, 0.68f, 4.82f));      // main lower body
-        b.Box(0, new Vector3(0f, 0.82f, 2.22f), new Vector3(1.94f, 0.54f, 0.48f));      // stepped front nose
-        b.Box(0, new Vector3(0f, 1.66f, -0.45f), new Vector3(1.96f, 1.12f, 3.92f));     // cargo box and cab
-        b.Box(0, new Vector3(0f, 2.25f, -0.45f), new Vector3(1.86f, 0.08f, 3.8f));      // subtle raised roof crown
-
-        // Windscreen with frame & roof visor overhang.
-        b.Box(1, new Vector3(0f, 1.62f, 1.53f), new Vector3(1.76f, 0.68f, 0.06f));
-        b.Box(2, new Vector3(0f, 1.99f, 1.58f), new Vector3(1.88f, 0.06f, 0.16f));      // sun visor over windscreen
-
-        // Front radiator grille with horizontal slat accents.
-        b.Box(2, new Vector3(0f, 0.84f, 2.47f), new Vector3(0.98f, 0.34f, 0.05f));
-        b.Box(5, new Vector3(0f, 0.76f, 2.50f), new Vector3(0.9f, 0.035f, 0.02f));
-        b.Box(5, new Vector3(0f, 0.84f, 2.50f), new Vector3(0.9f, 0.035f, 0.02f));
-        b.Box(5, new Vector3(0f, 0.92f, 2.50f), new Vector3(0.9f, 0.035f, 0.02f));
-
-        // Roof rack rails + crossbars + compact roof vent/AC unit for silhouette depth.
-        b.Box(2, new Vector3(0f, 2.34f, -1.2f), new Vector3(0.72f, 0.14f, 0.78f));      // roof AC box
-        b.Box(5, new Vector3(0f, 2.34f, -1.2f), new Vector3(0.62f, 0.06f, 0.80f));      // vent slat band
-        for (int rz = 0; rz < 3; rz++)
-            b.Box(2, new Vector3(0f, 2.34f, 0.75f - rz * 0.72f), new Vector3(1.66f, 0.04f, 0.06f));
-
-        // Rear cargo double doors: vertical center seam, small rear windows, door handles, high brake light.
-        b.Box(2, new Vector3(0f, 1.38f, -2.43f), new Vector3(0.04f, 1.56f, 0.04f));     // center door seam
-        b.Box(4, new Vector3(0f, 2.16f, -2.43f), new Vector3(0.44f, 0.08f, 0.04f));     // top brake bar
-        b.Box(5, new Vector3(0f, 0.84f, -2.47f), new Vector3(0.46f, 0.14f, 0.03f));     // rear plate
-
-        // Front and rear heavy-duty step bumpers.
-        b.Box(2, new Vector3(0f, 0.48f, 2.48f), new Vector3(2.06f, 0.26f, 0.16f));
-        b.Box(2, new Vector3(0f, 0.48f, -2.49f), new Vector3(2.06f, 0.26f, 0.20f));
-
-        for (int sx = -1; sx <= 1; sx += 2)
-        {
-            // Roof rack side rails.
-            b.Box(2, new Vector3(0.82f * sx, 2.34f, 0.05f), new Vector3(0.05f, 0.06f, 1.75f));
-
-            // Cab side window + mirror on stalk.
-            b.Box(1, new Vector3(0.99f * sx, 1.66f, 1.02f), new Vector3(0.04f, 0.54f, 0.76f));
-            b.Box(2, new Vector3(1.10f * sx, 1.52f, 1.38f), new Vector3(0.10f, 0.26f, 0.10f));   // tall van mirror
-            b.Box(2, new Vector3(1.03f * sx, 1.52f, 1.38f), new Vector3(0.14f, 0.04f, 0.04f));   // mirror arm
-
-            // Cargo side pattern design: two-tone livery stripes + vertical panel ribs + lower rub strip.
-            b.Box(5, new Vector3(0.995f * sx, 1.24f, -0.68f), new Vector3(0.03f, 0.20f, 3.22f)); // main side stripe
-            b.Box(5, new Vector3(0.995f * sx, 1.44f, -0.68f), new Vector3(0.03f, 0.05f, 3.22f)); // thin upper pinstripe
-            b.Box(2, new Vector3(1.015f * sx, 0.62f, -0.05f), new Vector3(0.04f, 0.12f, 2.15f)); // lower rub rail
-            // Recessed/raised vertical body panel ribs along the cargo box for depth.
-            for (int rib = 0; rib < 4; rib++)
-                b.Box(0, new Vector3(0.995f * sx, 1.76f, 0.25f - rib * 0.78f), new Vector3(0.04f, 0.54f, 0.08f));
-
-            // Rear door window + handle + tall vertical taillights + recessed front headlights.
-            b.Box(1, new Vector3(0.45f * sx, 1.76f, -2.425f), new Vector3(0.64f, 0.44f, 0.04f));
-            b.Box(2, new Vector3(0.14f * sx, 1.24f, -2.44f), new Vector3(0.05f, 0.18f, 0.05f));
-            b.Box(3, new Vector3(0.72f * sx, 0.88f, 2.475f), new Vector3(0.36f, 0.18f, 0.05f));
-            b.Box(4, new Vector3(0.84f * sx, 1.04f, -2.465f), new Vector3(0.20f, 0.36f, 0.05f));
-
-            // Fender arch flares + wheels with contrasting hubcaps.
-            for (int sz = -1; sz <= 1; sz += 2)
-            {
-                b.Box(2, new Vector3(1.015f * sx, 0.78f, 1.56f * sz), new Vector3(0.06f, 0.09f, 0.92f));
-                b.Wheel(2, 5, new Vector3(0.9f * sx, 0.38f, 1.56f * sz), 0.38f, 0.28f);
-            }
-        }
-        return b.Build("Traffic Van");
-    }
-
-    /// <summary>Flat-shaded boxes and wheels in one mesh, with six submeshes.</summary>
-    class CarMeshBuilder
-    {
-        readonly List<Vector3> verts = new(), normals = new();
-        readonly List<Color> colors = new();
-        readonly List<int>[] tris = { new(), new(), new(), new(), new(), new() };
-
-        public void Box(int sub, Vector3 c, Vector3 size)
-        {
-            Shapes.Box(verts, normals, tris[sub], c, size);
-            while (colors.Count < verts.Count) colors.Add(Color.white);
-        }
-
-        /// <summary>A wheel with its axle along X, plus contrasting hubcaps on both faces.</summary>
-        public void Wheel(int tireSub, int hubSub, Vector3 c, float radius, float width, int sides = 10)
-        {
-            Vector3 hw = Vector3.right * (width / 2f);
-            for (int i = 0; i < sides; i++)
-            {
-                float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
-                Vector3 r0 = new(0f, Mathf.Sin(a0) * radius, Mathf.Cos(a0) * radius);
-                Vector3 r1 = new(0f, Mathf.Sin(a1) * radius, Mathf.Cos(a1) * radius);
-                Quad(tireSub, c + r0 - hw, c + r0 + hw, c + r1 + hw, c + r1 - hw, (r0 + r1).normalized);
-                Tri(tireSub, c + hw, c + r0 + hw, c + r1 + hw, Vector3.right);
-                Tri(tireSub, c - hw, c + r0 - hw, c + r1 - hw, Vector3.left);
-            }
-            // Small hubcap disc/bar protruding slightly from the outer tyre face so wheels read clearly.
-            float hubR = radius * 0.55f;
-            Box(hubSub, c, new Vector3(width + 0.02f, hubR * 1.15f, hubR * 0.34f));
-            Box(hubSub, c, new Vector3(width + 0.02f, hubR * 0.34f, hubR * 1.15f));
-        }
-
-        void Quad(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n)
-        {
-            Tri(sub, a, b, c, n);
-            Tri(sub, a, c, d, n);
-        }
-
-        void Tri(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 n)
-        {
-            int i = verts.Count;
-            verts.Add(a);
-            // Unity draws a face when Cross(b - a, c - a) points out of it.
-            if (Vector3.Dot(Vector3.Cross(b - a, c - a), n) > 0f) { verts.Add(b); verts.Add(c); }
-            else { verts.Add(c); verts.Add(b); }
-            for (int k = 0; k < 3; k++) { normals.Add(n); colors.Add(Color.white); }
-            tris[sub].Add(i); tris[sub].Add(i + 1); tris[sub].Add(i + 2);
-        }
-
-        public Mesh Build(string name)
-        {
-            var m = new Mesh { name = name };
-            m.SetVertices(verts);
-            m.SetNormals(normals);
-            m.SetColors(colors);   // the glow brake-light shader multiplies by vertex colour
-            m.subMeshCount = tris.Length;
-            for (int i = 0; i < tris.Length; i++) m.SetTriangles(tris[i], i);
-            m.RecalculateBounds();
-            return m;
-        }
     }
 }

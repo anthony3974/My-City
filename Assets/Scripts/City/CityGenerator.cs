@@ -107,6 +107,20 @@ public class MeshData
         t.Add(i); t.Add(i + 1); t.Add(i + 2);
         t.Add(i); t.Add(i + 2); t.Add(i + 3);
     }
+
+    /// <summary>Adds one vertex and returns its index, for shapes that are not flat quads (round posts, tree crowns).</summary>
+    public int Vertex(Vector3 p, Vector3 n, Vector4 tangent, Vector2 uv)
+    {
+        verts.Add(p); normals.Add(n); tangents.Add(tangent); uvs.Add(uv);
+        return verts.Count - 1;
+    }
+
+    /// <summary>A triangle between three vertices; it is drawn when Cross(b - a, c - a) points at the viewer.</summary>
+    public void Triangle(CityMat m, int a, int b, int c)
+    {
+        var t = tris[(int)m] ??= new List<int>();
+        t.Add(a); t.Add(b); t.Add(c);
+    }
 }
 
 public class BlockData
@@ -338,25 +352,18 @@ public static class CityGenerator
                 Vector3 right = LightDirs[(dir + 1) & 3];
                 Vector3 poleXZ = (-fwd - right) * (h - inset);
 
-                // Slim tapered dark steel pole + neat base flange + top cap.
-                Box(poleXZ + Vector3.up * 0.26f, new Vector3(0.26f, 0.12f, 0.26f),
-                    CityMat.TrafficPole, CityMat.TrafficPole, collider: false);
-                Box(poleXZ + Vector3.up * 1.55f, new Vector3(0.16f, 2.5f, 0.16f),
-                    CityMat.TrafficPole, CityMat.TrafficPole, collider: false);
-                Box(poleXZ + Vector3.up * 4.18f, new Vector3(0.13f, 2.78f, 0.13f),
-                    CityMat.TrafficPole, CityMat.TrafficPole, collider: false);
-                Box(poleXZ + Vector3.up * 5.60f, new Vector3(0.18f, 0.08f, 0.18f),
-                    CityMat.TrafficPole, CityMat.TrafficPole, collider: false);
+                // Slim round dark steel pole that tapers towards the top, with a base flange and a cap.
+                Post(CityMat.TrafficPole, poleXZ + Vector3.up * 0.2f, 0.12f, 0.15f, 0.13f, 6, lid: true);
+                Post(CityMat.TrafficPole, poleXZ + Vector3.up * 0.3f, 5.27f, 0.085f, 0.062f, 6, lid: false);
+                Post(CityMat.TrafficPole, poleXZ + Vector3.up * 5.56f, 0.08f, 0.095f, 0.095f, 6, lid: true);
 
                 // Small dark utility / controller box on the lower pole shaft.
                 Box(poleXZ + fwd * 0.14f + Vector3.up * 1.45f,
                     AbsVec(right * 0.22f + fwd * 0.14f) + Vector3.up * 0.38f,
                     CityMat.TrafficDark, CityMat.TrafficDark, collider: false);
 
-                // Slim horizontal steel mast arm + mounting collar + angled gusset bracket.
-                Vector3 armCenter = poleXZ - right * (armReach * 0.5f) + Vector3.up * armY;
-                Vector3 armSize = AbsVec(right * armReach + fwd * 0.11f) + Vector3.up * 0.11f;
-                Box(armCenter, armSize, CityMat.TrafficPole, CityMat.TrafficPole, collider: false, bottom: true);
+                // Slim round steel mast arm + mounting collar + angled gusset bracket.
+                Rod(CityMat.TrafficPole, poleXZ + Vector3.up * armY, poleXZ - right * armReach + Vector3.up * armY, 0.055f, 6);
                 Box(poleXZ - right * 0.12f + Vector3.up * (armY - 0.08f),
                     AbsVec(right * 0.26f + fwd * 0.18f) + Vector3.up * 0.26f,
                     CityMat.TrafficPole, CityMat.TrafficPole, collider: false, bottom: true);
@@ -535,10 +542,156 @@ public static class CityGenerator
                 float trunkH = Range(1.8f, 3.2f), canopy = Range(2.5f, 4.5f), canopyH = canopy * Range(0.8f, 1.1f);
                 // Extend the trunk slightly into the canopy so they never separate.
                 float fullTrunk = trunkH + 0.35f;
-                Box(new Vector3(px, 0.3f + fullTrunk / 2f, pz), new Vector3(0.45f, fullTrunk, 0.45f), CityMat.Trunk, CityMat.Trunk);
-                Box(new Vector3(px, 0.3f + trunkH + canopyH / 2f, pz), new Vector3(canopy, canopyH, canopy),
-                    CityMat.Leaves, CityMat.Leaves, collider: false, bottom: true);
+                // A round trunk (its collider is still a box) and a crown rounded off into a soft lump.
+                Post(CityMat.Trunk, new Vector3(px, 0.3f, pz), fullTrunk, 0.25f, 0.17f, 7, lid: false);
+                block.colliders.Add((new Vector3(px, 0.3f + fullTrunk / 2f, pz), new Vector3(0.45f, fullTrunk, 0.45f)));
+                // (A ball stretched to the crown's size: a third fewer triangles than a rounded box, and rounder.)
+                float ball = Mathf.Min(canopy, canopyH);
+                Blob(CityMat.Leaves, new Vector3(px, 0.3f + trunkH + canopyH / 2f, pz), Vector3.one * ball, ball * 0.5f, 2,
+                    new Vector3(canopy / ball, canopyH / ball, canopy / ball));
             }
+        }
+
+        // ---------------------------------------------------------- Round shapes
+
+        /// <summary>An upright round post that can narrow (or widen) towards the top, with an optional lid. Not a collider.</summary>
+        void Post(CityMat mat, Vector3 foot, float height, float radius, float topRadius, int sides, bool lid)
+        {
+            float m = CityLook.MetersPerRepeat(mat);
+            float around = 2f * Mathf.PI * radius / m;
+            float slope = (radius - topRadius) / height;   // the wall leans in, so its normals tip up
+            int b = md.verts.Count;
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * 2f * Mathf.PI / sides;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                var n = new Vector3(dir.x, slope, dir.z).normalized;
+                var tangent = new Vector4(-dir.z, 0f, dir.x, -1f);
+                float u = around * i / sides;
+                md.Vertex(foot + dir * radius, n, tangent, new Vector2(u, foot.y / m));
+                md.Vertex(foot + dir * topRadius + Vector3.up * height, n, tangent, new Vector2(u, (foot.y + height) / m));
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int p = b + 2 * i;   // p bottom, p + 1 top, p + 2 and p + 3 the next pair around
+                md.Triangle(mat, p, p + 1, p + 2);
+                md.Triangle(mat, p + 2, p + 1, p + 3);
+            }
+            if (!lid) return;
+            Vector3 top = foot + Vector3.up * height;
+            var flat = new Vector4(1f, 0f, 0f, -1f);
+            int c = md.Vertex(top, Vector3.up, flat, Vector2.zero);
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * 2f * Mathf.PI / sides;
+                var off = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * topRadius;
+                md.Vertex(top + off, Vector3.up, flat, new Vector2(off.x / m, off.z / m));
+            }
+            for (int i = 0; i < sides; i++) md.Triangle(mat, c, c + 2 + i, c + 1 + i);
+        }
+
+        /// <summary>A level round bar from one point to another, closed at the far end. Not a collider.</summary>
+        void Rod(CityMat mat, Vector3 from, Vector3 to, float radius, int sides)
+        {
+            float m = CityLook.MetersPerRepeat(mat);
+            Vector3 axis = (to - from).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, axis);
+            float length = (to - from).magnitude;
+            var tangent = new Vector4(axis.x, axis.y, axis.z, -1f);
+            int b = md.verts.Count;
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * 2f * Mathf.PI / sides;
+                Vector3 dir = side * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a);
+                float v = 2f * Mathf.PI * radius / m * i / sides;
+                md.Vertex(from + dir * radius, dir, tangent, new Vector2(0f, v));
+                md.Vertex(to + dir * radius, dir, tangent, new Vector2(length / m, v));
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int p = b + 2 * i;   // p at 'from', p + 1 at 'to', p + 2 and p + 3 the next pair around
+                md.Triangle(mat, p, p + 2, p + 1);
+                md.Triangle(mat, p + 1, p + 2, p + 3);
+            }
+            int c = md.Vertex(to, axis, new Vector4(side.x, side.y, side.z, -1f), Vector2.zero);
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * 2f * Mathf.PI / sides;
+                Vector3 dir = side * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a);
+                md.Vertex(to + dir * radius, axis, new Vector4(side.x, side.y, side.z, -1f), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (radius / m));
+            }
+            for (int i = 0; i < sides; i++) md.Triangle(mat, c, c + 1 + i, c + 2 + i);
+        }
+
+        // Scratch for Blob: for each axis, up to six grid lines. One block is built by one thread.
+        float[] blobInner, blobLean;
+        readonly int[] blobCount = new int[3];
+
+        /// <summary>
+        /// A box with its edges and corners rounded off (a tree's crown), smooth shaded, textured in metres on
+        /// each face. The same construction as Shapes.RoundedBox, written into the block's mesh without
+        /// allocating. Segments is 1 or 2. Stretch scales the finished shape along each axis (a ball becomes an
+        /// egg). Not a collider.
+        /// </summary>
+        void Blob(CityMat mat, Vector3 c, Vector3 size, float radius, int segments, Vector3 stretch)
+        {
+            const int Max = 6;
+            blobInner ??= new float[3 * Max];
+            blobLean ??= new float[3 * Max];
+            Vector3 h = size * 0.5f;
+            float r = Mathf.Min(radius, Mathf.Min(h.x, Mathf.Min(h.y, h.z)));
+            int s = Mathf.Clamp(segments, 1, 2);
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float flat = h[axis] - r;
+                int n = 0;
+                for (int i = 0; i <= s; i++)
+                {
+                    blobInner[axis * Max + n] = -flat;
+                    blobLean[axis * Max + n++] = -Mathf.Tan(Mathf.PI / 4f * (s - i) / s);
+                }
+                for (int i = flat > 1e-5f ? 0 : 1; i <= s; i++)
+                {
+                    blobInner[axis * Max + n] = flat;
+                    blobLean[axis * Max + n++] = Mathf.Tan(Mathf.PI / 4f * i / s);
+                }
+                blobCount[axis] = n;
+            }
+
+            float m = CityLook.MetersPerRepeat(mat);
+            Vector3 world = c + block.localPos;   // texture coordinates continuous across the tile
+            for (int axis = 0; axis < 3; axis++)
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    int ua = (axis + 1) % 3, va = (axis + 2) % 3;
+                    int nu = blobCount[ua], nv = blobCount[va];
+                    var tangent = new Vector4(0f, 0f, 0f, sign);
+                    tangent[ua] = 1f;
+                    int b = md.verts.Count;
+                    for (int iu = 0; iu < nu; iu++)
+                        for (int iv = 0; iv < nv; iv++)
+                        {
+                            Vector3 d = Vector3.zero, p = Vector3.zero;
+                            d[axis] = sign;
+                            d[ua] = blobLean[ua * Max + iu];
+                            d[va] = blobLean[va * Max + iv];
+                            d.Normalize();
+                            p[axis] = sign * (h[axis] - r);
+                            p[ua] = blobInner[ua * Max + iu];
+                            p[va] = blobInner[va * Max + iv];
+                            p += d * r;
+                            p = Vector3.Scale(p, stretch);
+                            var n = new Vector3(d.x / stretch.x, d.y / stretch.y, d.z / stretch.z).normalized;
+                            md.Vertex(c + p, n, tangent, new Vector2((world[ua] + p[ua]) / m, (world[va] + p[va]) / m));
+                        }
+                    for (int iu = 0; iu < nu - 1; iu++)
+                        for (int iv = 0; iv < nv - 1; iv++)
+                        {
+                            int a = b + iu * nv + iv, a1 = a + 1, cc = a + nv + 1, e = a + nv;
+                            if (sign < 0) { md.Triangle(mat, a, a1, cc); md.Triangle(mat, a, cc, e); }
+                            else { md.Triangle(mat, a, cc, a1); md.Triangle(mat, a, e, cc); }
+                        }
+                }
         }
 
         // ---------------------------------------------------------- Boxes

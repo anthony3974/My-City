@@ -70,6 +70,18 @@ public class CityStreamer : MonoBehaviour
     /// <summary>Grid cell of the tile that currently sits at (0,0,0). Moves when the origin shifts.</summary>
     public Vector2Int OriginCell => originCell;
 
+    /// <summary>True while tiles are still being generated, built or taken apart.</summary>
+    public bool Busy
+    {
+        get
+        {
+            if (dying.Count > 0) return true;
+            foreach (var t in tiles.Values)
+                if (!t.done && !t.failed) return true;
+            return false;
+        }
+    }
+
     float T => settings.TileSize;
     static bool LogStats => Debug.isDebugBuild && !Application.isEditor;   // development builds on a device
 

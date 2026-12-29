@@ -146,6 +146,9 @@ public class GameMenu : MonoBehaviour
         Go(Page.None);
     }
 
+    /// <summary>Leaves the title screen as if PLAY had been pressed (the performance test uses it).</summary>
+    public void StartPlaying() => Play();
+
     void ToTitle()
     {
         inGame = false;

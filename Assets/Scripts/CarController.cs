@@ -84,6 +84,10 @@ public class CarController : MonoBehaviour
     public bool IsDrifting { get; private set; }
     /// <summary>How many wheels touch the ground this physics step (for the sound of landing).</summary>
     public int GroundedWheels { get; private set; }
+    /// <summary>Set by PerfTest: the car is driven by these two values instead of the player.</summary>
+    public static bool AutoPilot;
+    public static float AutoThrottle, AutoSteer;
+
     public float ThrottleInput => throttleInput;
     public bool HandbrakeHeld => handbrake;
     /// <summary>True while the brake lights should glow: braking against motion, or handbrake held.</summary>
@@ -126,6 +130,13 @@ public class CarController : MonoBehaviour
         if (GameMenu.BlocksInput)
         {
             throttleInput = steerInput = 0f;
+            handbrake = false;
+            return;
+        }
+        if (AutoPilot)
+        {
+            throttleInput = Mathf.Clamp(AutoThrottle, -1f, 1f);
+            steerInput = Mathf.Clamp(AutoSteer, -1f, 1f);
             handbrake = false;
             return;
         }

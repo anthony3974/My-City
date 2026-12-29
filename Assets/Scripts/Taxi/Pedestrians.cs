@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Blocky placeholder people (boxes, legs swing as they walk) on the sidewalks around the car. Walkers loop around their block,
+/// Blocky people with rounded edges (PeopleModels; legs swing as they walk) on the sidewalks around the car. Walkers loop around their block,
 /// now and then turning back or stopping for a moment. Fares stand at the curb with a green light over their
 /// head, waiting for the taxi. People who end up too far from the car are moved to a block near it again.
 /// Created and set up by TaxiGame.
@@ -69,9 +69,9 @@ public class Pedestrians : MonoBehaviour
         sphere = tmp.GetComponent<MeshFilter>().sharedMesh;   // built-in mesh, outlives the object
         Destroy(tmp);
 
-        walkerMesh = BodyMesh(hailing: false);
-        fareMesh = BodyMesh(hailing: true);
-        legMesh = LegMesh();
+        walkerMesh = PeopleModels.Body(hailing: false);
+        fareMesh = PeopleModels.Body(hailing: true);
+        legMesh = PeopleModels.Leg(HipHeight);
 
         if (lit == null) lit = new Material(Shader.Find("Universal Render Pipeline/Lit"));
         clothes = Tinted(lit, ClothesColors, "Clothes");
@@ -311,51 +311,6 @@ public class Pedestrians : MonoBehaviour
             owned.Add(mats[i]);
         }
         return mats;
-    }
-
-    // ------------------------------------------------------------------ Box meshes
-
-    /// <summary>Torso, arms, head and eyes facing +Z. A fare has the right arm raised to hail a taxi.</summary>
-    static Mesh BodyMesh(bool hailing)
-    {
-        var verts = new List<Vector3>();
-        var normals = new List<Vector3>();
-        var clothesTris = new List<int>();
-        var skinTris = new List<int>();
-        var eyeTris = new List<int>();
-
-        Shapes.Box(verts, normals, clothesTris, new Vector3(0f, 0.94f, 0f), new Vector3(0.48f, 0.72f, 0.26f));       // torso
-        Shapes.Box(verts, normals, clothesTris, new Vector3(-0.315f, 0.935f, 0f), new Vector3(0.13f, 0.61f, 0.14f)); // left arm
-        var shoulder = new Vector3(0.315f, 1.24f, 0f);
-        var raise = hailing ? Quaternion.AngleAxis(150f, Vector3.forward) : Quaternion.identity;
-        Shapes.Box(verts, normals, clothesTris, new Vector3(0.315f, 0.935f, 0f), new Vector3(0.13f, 0.61f, 0.14f), raise, shoulder);
-        Shapes.Box(verts, normals, skinTris, new Vector3(0f, 1.49f, 0f), new Vector3(0.38f, 0.38f, 0.38f));         // head
-        Shapes.Box(verts, normals, eyeTris, new Vector3(-0.085f, 1.52f, 0.19f), new Vector3(0.06f, 0.06f, 0.02f));
-        Shapes.Box(verts, normals, eyeTris, new Vector3(0.085f, 1.52f, 0.19f), new Vector3(0.06f, 0.06f, 0.02f));
-
-        var m = new Mesh { name = hailing ? "Fare Body" : "Walker Body" };
-        m.SetVertices(verts);
-        m.SetNormals(normals);
-        m.subMeshCount = 3;
-        m.SetTriangles(clothesTris, 0);
-        m.SetTriangles(skinTris, 1);
-        m.SetTriangles(eyeTris, 2);
-        m.RecalculateBounds();
-        return m;
-    }
-
-    static Mesh LegMesh()
-    {
-        var verts = new List<Vector3>();
-        var normals = new List<Vector3>();
-        var tris = new List<int>();
-        Shapes.Box(verts, normals, tris, new Vector3(0f, -HipHeight / 2f, 0f), new Vector3(0.17f, HipHeight, 0.18f));
-        var m = new Mesh { name = "Leg" };
-        m.SetVertices(verts);
-        m.SetNormals(normals);
-        m.SetTriangles(tris, 0);
-        m.RecalculateBounds();
-        return m;
     }
 
     Transform FareLight(Mesh beacon)

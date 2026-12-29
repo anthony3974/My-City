@@ -19,6 +19,10 @@ public class CityAudio : MonoBehaviour
     const int TrafficVoices = 6;
     const float TrafficRadius = 75f;
 
+    // How loud the city is next to the taxi's own sounds: a backdrop. (The bed files are as loud as the engine
+    // at full throttle; at 0.4 downtown sits at about the level of the engine idling.)
+    const float BedLevel = 0.4f, OneShotLevel = 0.7f, TrafficLevel = 0.45f;
+
     CityStreamer city;
     Traffic traffic;
     AudioSource street, downtownBed, park;
@@ -98,9 +102,9 @@ public class CityAudio : MonoBehaviour
         streetVol = Mathf.MoveTowards(streetVol, streetT, 0.3f * dt);
         downtownVol = Mathf.MoveTowards(downtownVol, downT, 0.3f * dt);
         parkVol = Mathf.MoveTowards(parkVol, parkT, 0.3f * dt);
-        street.volume = streetVol * 0.9f * calm;
-        downtownBed.volume = downtownVol * 0.95f * calm;
-        park.volume = parkVol * 0.95f * calm;
+        street.volume = streetVol * 0.9f * BedLevel * calm;
+        downtownBed.volume = downtownVol * 0.95f * BedLevel * calm;
+        park.volume = parkVol * 0.95f * BedLevel * calm;
 
         UpdateOneShots(player.position);
         UpdateTraffic(player.position, dt);
@@ -160,20 +164,20 @@ public class CityAudio : MonoBehaviour
         if ((pick -= birds) < 0f)
         {
             // Close by and up in the trees.
-            Sfx.PlayAt("bird", Around(p, 8f, 32f, 5f), Random.Range(0.35f, 0.8f), 0.06f, 60f);
+            Sfx.PlayAt("bird", Around(p, 8f, 32f, 5f), Random.Range(0.35f, 0.8f) * OneShotLevel, 0.06f, 60f);
         }
         else if ((pick -= horn) < 0f)
         {
-            Sfx.PlayAt("far_horn", Around(p, 45f, 130f, 1.5f), Random.Range(0.5f, 0.9f), 0.04f, 150f);
+            Sfx.PlayAt("far_horn", Around(p, 45f, 130f, 1.5f), Random.Range(0.5f, 0.9f) * OneShotLevel, 0.04f, 150f);
         }
         else if ((pick -= siren) < 0f)
         {
-            Sfx.PlayAt("far_siren", Around(p, 90f, 150f, 3f), 0.8f, 0.03f, 200f);
+            Sfx.PlayAt("far_siren", Around(p, 90f, 150f, 3f), 0.8f * OneShotLevel, 0.03f, 200f);
             nextSiren = Time.time + Random.Range(60f, 140f);
         }
         else
         {
-            Sfx.PlayAt("far_jackhammer", Around(p, 70f, 120f, 2f), 0.8f, 0f, 170f);
+            Sfx.PlayAt("far_jackhammer", Around(p, 70f, 120f, 2f), 0.8f * OneShotLevel, 0f, 170f);
             nextJackhammer = Time.time + Random.Range(70f, 160f);
         }
     }
@@ -242,7 +246,7 @@ public class CityAudio : MonoBehaviour
                 v.source.pitch = Mathf.Lerp(0.62f, 1.25f, speed01);
                 v.level = Mathf.MoveTowards(v.level, Mathf.Lerp(0.3f, 0.75f, speed01), 2f * dt);
             }
-            v.source.volume = v.level * WorldGain * 0.55f;
+            v.source.volume = v.level * WorldGain * TrafficLevel;
         }
     }
 }

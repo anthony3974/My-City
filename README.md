@@ -30,7 +30,7 @@ The city isn't saved in the scene. It's generated in the game, in square tiles o
   - Each block is **one mesh** (one submesh per material) with box colliders, about 70 objects per tile. The old pre-built city was about 2,300 objects.
   - Every building has shops on the ground floor. Low-rise buildings are brick (red or tan), stone, plaster (white or grey, some with shutters) or offices. Towers are glass (4 tints), offices or stone, stacked in setback tiers with a plant room and sometimes an antenna.
   - Building heights snap to whole floors (3.5 m, shops 4.5 m), and each face gets a whole number of 3 m window bays, so windows never get cut off.
-  - Roads have yellow centre dashes, zebra crosswalks, and mast-arm traffic lights at every intersection. Parks have paths and trees.
+  - Roads have yellow centre dashes, zebra crosswalks, and mast-arm traffic lights on round poles at every intersection. Parks have paths and trees with round trunks and rounded crowns.
 - All the settings (seed, block size, heights, park chance, downtown size) are on the City Streamer component.
 
 ### Textures
@@ -48,7 +48,15 @@ The city isn't saved in the scene. It's generated in the game, in square tiles o
   - All tuning values are on the component in the Inspector. They are the starting car's (86 km/h, loose grip); upgrades raise them.
 - `Assets/Scripts/CrashFeedback.cs` (added by the car): sparks where you hit something, camera shake, and a split-second slow motion on hard hits. Scraping along a wall throws a stream of sparks.
 - `Assets/Scripts/CarDamage.cs` (added by the car): tracks car health (0–100) from side crashes and wall scrapes, deforms bumpers/panels, scuffs paint, knocks out headlights/taillights, and emits hood smoke and flames when heavily damaged. Shows a health bar under the minimap; when wrecked, the engine dies and you can repair ($20) or take a free replacement if broke.
-- `Assets/Scripts/PlayerCar.cs`: the taxi is built in code when you press Play (the City Streamer calls it). It's made of boxes and cylinders: a yellow body with recessed wheel wells and a black stripe, a glass cabin, bumpers, lights, a roof light bar with blocky placeholder lettering (lit while the taxi is free), and plus-spoke wheels that steer and spin. Its materials are tinted copies of one city material, so the build needs no extra shaders. The City Streamer places it on a road and points the camera at it. To drive a different car, drag it into the City Streamer's **Car** field.
+- `Assets/Scripts/PlayerCar.cs`: the taxi is built in code when you press Play (the City Streamer calls it), from the parts in `VehicleModels.Taxi` (see Models below): a rounded yellow body with round wheel arches and a black stripe, a glass cabin that narrows to the roof, bumpers, lights, mirrors, a roof light bar with blocky placeholder lettering (lit while the taxi is free), and wheels with hubcaps and plus spokes that steer and spin. Its materials are tinted copies of one city material, so the build needs no extra shaders. The City Streamer places it on a road and points the camera at it. To drive a different car, drag it into the City Streamer's **Car** field.
+
+### Models
+Every model is drawn in code; there are no model files. `Assets/Scripts/Models.cs` holds the shapes and `Assets/Scripts/Shapes.cs` the building blocks:
+- `Shapes.Hull` makes a car body: slices across the car from tail to nose, each with its own roof line, width and floor, joined into one smooth skin. That gives rounded ends and round wheel arches. `VehicleModels.BodySections` turns a short description (length, width, roof line, axle positions) into the slices.
+- `Shapes.RoundedBox` is a box with rounded edges and corners (a radius of half its size makes a capsule or a ball). Its top can be scaled and slid, which is how the cabins narrow towards the roof. `Shapes.Box` is still there for small flat details.
+- `VehicleModels` has the sedan, SUV and van for traffic (one mesh each, six materials) and the taxi in separate parts, because damage bends them one by one. `PeopleModels` has the walkers: the same blocky figures, with every edge rounded.
+- Vertex counts: sedan about 1,800, SUV 2,000, van 3,000, a person 700, the whole taxi 3,000. Before the models were rounded they were 1,200 to 1,900 for a car and 190 for a person, so think about phones before adding detail (see the performance test below).
+- Trees and traffic-light poles are part of each block's mesh and are made in `CityGenerator` (`Post`, `Rod`, `Blob`).
 
 ### Camera
 `Assets/Scripts/ThirdPersonCamera.cs`, on the Main Camera:
@@ -61,10 +69,10 @@ The city isn't saved in the scene. It's generated in the game, in square tiles o
 `Assets/Scripts/Taxi/` creates itself at startup:
 - `TaxiGame.cs`: people with a green light over their head want a ride. Stop next to one to pick them up, then drive to the yellow beacon 4–8 blocks away and stop there to get paid ($25). Other waiting fares hide their green lights while you are carrying a passenger. An arrow over the taxi points at the nearest fare or the drop-off. Money and trip count are saved in `PlayerPrefs`. Shows the money and what to do next at the top of the screen.
 - `Assets/Scripts/UpgradeMenu.cs` (added by TaxiGame): spend fare money on speed, brakes and handling, five levels each ($50, $100, $150, $250, $400), or repair car damage. Fully upgraded the car does 137 km/h with better grip and steering than the start. Levels are saved in `PlayerPrefs` and applied to the CarController. Opened with the UPGRADES button (top-right) and pauses the game while open.
-- `Pedestrians.cs`: about 40 blocky walkers loop around the blocks near you, turning back or stopping now and then, and 5 fares wait at the curb. People who end up far away are moved to a block near you.
+- `Pedestrians.cs`: about 40 blocky walkers with rounded edges loop around the blocks near you, turning back or stopping now and then, and 5 fares wait at the curb. People who end up far away are moved to a block near you.
 
 ### Traffic
-`Assets/Scripts/Traffic/Traffic.cs` creates itself at startup. About 48 sedans, SUVs and detailed delivery vans drive in the right-hand lanes and pick a random way at each intersection. They stop for the visible red/yellow/green traffic lights (drawn in 3 batched meshes synced to each intersection's cycle), queue behind the car in front (yours too), and wait for oncoming cars before turning left. Brake lights come on when they slow down. Each one is a physics body held on its lane, so you can shove it. Knock it more than about 2 m off its lane and it tumbles free until it's out of sight, then it's reused. Respawning is biased ahead of the player and cars far behind are recycled quickly so straight avenues stay populated.
+`Assets/Scripts/Traffic/Traffic.cs` creates itself at startup. About 48 sedans, SUVs and delivery vans (shapes in `VehicleModels`) drive in the right-hand lanes and pick a random way at each intersection. They stop for the visible red/yellow/green traffic lights (drawn in 3 batched meshes synced to each intersection's cycle), queue behind the car in front (yours too), and wait for oncoming cars before turning left. Brake lights come on when they slow down. Each one is a physics body held on its lane, so you can shove it. Knock it more than about 2 m off its lane and it tumbles free until it's out of sight, then it's reused. Respawning is biased ahead of the player and cars far behind are recycled quickly so straight avenues stay populated.
 
 ### HUD
 `Assets/Scripts/Hud/` creates itself at startup and draws with OnGUI:
@@ -84,9 +92,12 @@ There is no music, only the city and the car. Every sound is made by code, with 
   - Distant one-shots: sirens (wail and yelp), horns, a jackhammer, bird calls.
   - Car and crashes: three weights of crash (light, medium, heavy: a thump, crunching metal, glass), a scrape loop, a fire loop for a wreck, landing thuds, the engine starting and dying, the horn and other drivers' horns.
   - Fares and menus: door and meter, cash register, shop buy and deny, the repair, and the menu ticks.
-- **Run-time sounds, `Assets/Scripts/Audio/CarAudio.cs`.** These follow the car every frame, so they are made while playing: the engine (a wavetable played at the firing rate, five gears, rough and missing when the car is damaged), road noise, wind and tyre squeal (filtered noise). The engine's note is carried by harmonics above 110 Hz because a phone speaker can't play deep bass.
+- **Run-time sounds, `Assets/Scripts/Audio/CarAudio.cs` and `CarSynth.cs`.** These follow the car every frame, so they are made while playing: the engine, a faint gearbox whine (plain in reverse), road noise, wind and tyre squeal (filtered noise). Everything is high-passed at 110 Hz because a phone speaker can't play deep bass.
+  - The engine (`CarSynth`) works the way a real one makes its noise: four cylinders fire in turn, each firing is a short pressure pulse (sharper the harder the engine pulls), and the pulses ring through four fixed resonances at 175, 410, 840 and 1900 Hz. The cylinders are not quite alike and never fire exactly on time, which gives the lumpy idle; damage makes that worse and drops firings out.
+  - `EngineRevs` (same file) turns road speed and throttle into revs through five gears and reverse. Changing up drops the revs by the step between the two gears with the throttle lifted for a moment; it changes down when the revs sag. Braking does not count as throttle.
+  - `CarSynth.cs` has no Unity calls in it, so it can be compiled and run outside Unity to hear or measure a change.
 - **`Sfx.cs`** plays a file by name (`Sfx.Play("ui_click")`, `Sfx.PlayAt("crash_heavy", point)`). A name with numbered variants (`crash_light_1`, `_2` ...) plays one at random. A missing file is silent.
-- **`CityAudio.cs`** (creates itself) cross-fades the three beds by where you are (the same downtown and park maps as the generator and minimap), schedules the distant one-shots, and gives the six nearest traffic cars a looping engine hum with Doppler. It also hushes the world while a menu has the game stopped.
+- **`CityAudio.cs`** (creates itself) cross-fades the three beds by where you are (the same downtown and park maps as the generator and minimap), schedules the distant one-shots, and gives the six nearest traffic cars a looping engine hum with Doppler. It also hushes the world while a menu has the game stopped. `BedLevel`, `OneShotLevel` and `TrafficLevel` at the top of the file set how loud the city is next to the taxi's own sounds (the bed files themselves are as loud as the engine at full throttle).
 - Other drivers honk when they have been stuck behind something for a few seconds, and a traffic car that is knocked off its lane crashes audibly.
 - **Settings → SOUND VOLUME** (OFF, LOW, MEDIUM, HIGH) is the master volume, saved in `PlayerPrefs`.
 
@@ -130,6 +141,23 @@ For a development build that reports file and line numbers in stack traces, and 
   -executeMethod AndroidBuild.CommandLine -cityDev -cityOut Builds/Android/MyCity-dev.apk \
   -logFile Logs/android-build-dev.log
 ```
+
+## Performance test (on this PC)
+
+With Unity closed:
+
+```bash
+Tools/perf-test.sh --build --label mychange    # build a Linux player, then run the measured drive
+Tools/perf-test.sh --label again               # run it again without rebuilding
+Tools/perf-test.sh --shots --label mychange    # screenshots of every model instead
+```
+
+- The drive (`Assets/Scripts/PerfTest.cs`, started by the `-perftest` switch) waits for the first tiles, presses PLAY, then holds the throttle down and steers the taxi straight up its road for 40 game seconds (about 950 m, across two tile borders) with the frame rate uncapped. Traffic is the same every run, and the taxi passes through it. The numbers go to `Builds/Perf/results/NAME.txt`: frame times (mean, median, 95th and 99th percentile, worst), triangles, vertices and draw calls per frame, and the vertex and triangle totals of the taxi, traffic, people and city meshes.
+- Each run uses its own empty settings folder, so it neither reads nor changes your saved game.
+- To compare two versions, build each into its own folder (`--player Builds/Perf/before`, `--player Builds/Perf/after`) and run them in turn several times. Frame times move a lot with whatever else the PC is doing (the load average is in the file); the triangle and vertex counts don't.
+- `--workspace NAME` moves the window to that i3 workspace as soon as it opens, so it doesn't land on top of your work.
+- What the rounded models cost (29 December 2026, three runs each way, taken in turn): triangles per frame went from about 545,000 to 675,000 (+24%), vertices from 1.56 to 1.70 million (+10%), draw calls unchanged at about 4,400. Frame time showed no difference: the quietest run of each was 2.16 ms (about 450 frames a second at 3840x2160 on the RX 9070 XT), while other work on the PC moved single runs between 2 and 6 ms.
+- It measures this PC, not a phone. For a phone, use the development APK and the `CITY` and `HITCH` log lines above.
 
 ## Releasing to F-Droid
 
